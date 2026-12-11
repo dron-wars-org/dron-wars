@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import './style.css';
 import config from './config/config.js';
 import BootScene from './scenes/BootScene.js';
 import PreloaderScene from './scenes/PreloaderScene.js';

@@ -1,0 +1,24 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-dron-dev-slash
+  labels:
+    app.kubernetes.io/name: dron-wars
+    app.kubernetes.io/part-of: dron-wars
+spec:
+  redirectRegex:
+    regex: ^(https?://[^/]+)/dron-dev$
+    replacement: ${1}/dron-dev/
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-dron-dev
+  labels:
+    app.kubernetes.io/name: dron-wars
+    app.kubernetes.io/part-of: dron-wars
+spec:
+  stripPrefix:
+    prefixes:
+      - /dron-dev

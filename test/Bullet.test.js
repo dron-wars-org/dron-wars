@@ -17,6 +17,7 @@ class MockScene {
                 existing: vi.fn((gameObject) => {
                     gameObject.body = {
                         setCircle: vi.fn(),
+                        setCollideWorldBounds: vi.fn(),
                         setVelocityX: vi.fn()
                     };
                     return gameObject;
@@ -52,8 +53,14 @@ describe('Bullet', () => {
             expect(bullet.body.setCircle).toHaveBeenCalledWith(5);
         });
 
-        it('should set horizontal velocity', () => {
-            expect(bullet.body.setVelocityX).toHaveBeenCalledWith(500);
+        it('should not collide with the world bounds', () => {
+            expect(bullet.body.setCollideWorldBounds).toHaveBeenCalledWith(false);
+        });
+
+        it('should start inactive so the pool can fire it later', () => {
+            expect(bullet.active).toBe(false);
+            expect(bullet.visible).toBe(false);
+            expect(bullet.body.setVelocityX).not.toHaveBeenCalled();
         });
     });
 

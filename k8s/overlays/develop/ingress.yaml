@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dron-wars
+  labels:
+    app.kubernetes.io/name: dron-wars
+    app.kubernetes.io/part-of: dron-wars
+  annotations:
+    # Higher than prod /dron (200) and quiniela /dev (100).
+    traefik.ingress.kubernetes.io/router.middlewares: dron-wars-develop-redirect-dron-dev-slash@kubernetescrd,dron-wars-develop-strip-dron-dev@kubernetescrd
+    traefik.ingress.kubernetes.io/router.priority: "250"
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /dron-dev
+            pathType: Prefix
+            backend:
+              service:
+                name: dron-wars
+                port:
+                  name: http
