@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dron-wars
+  labels:
+    app.kubernetes.io/name: dron-wars
+    app.kubernetes.io/part-of: dron-wars
+  annotations:
+    # Quiniela owns hostless / and /dev. Priority keeps /dron above both.
+    # 200 is below the develop route so /dron-dev is not served as prod.
+    traefik.ingress.kubernetes.io/router.middlewares: dron-wars-redirect-dron-slash@kubernetescrd,dron-wars-strip-dron@kubernetescrd
+    traefik.ingress.kubernetes.io/router.priority: "200"
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /dron
+            pathType: Prefix
+            backend:
+              service:
+                name: dron-wars
+                port:
+                  name: http

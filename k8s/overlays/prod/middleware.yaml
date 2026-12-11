@@ -1,0 +1,25 @@
+# /dron without a slash would resolve relative assets against /.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-dron-slash
+  labels:
+    app.kubernetes.io/name: dron-wars
+    app.kubernetes.io/part-of: dron-wars
+spec:
+  redirectRegex:
+    regex: ^(https?://[^/]+)/dron$
+    replacement: ${1}/dron/
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-dron
+  labels:
+    app.kubernetes.io/name: dron-wars
+    app.kubernetes.io/part-of: dron-wars
+spec:
+  stripPrefix:
+    prefixes:
+      - /dron

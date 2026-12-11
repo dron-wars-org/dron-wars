@@ -1,0 +1,12 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dron-wars
+spec:
+  template:
+    spec:
+      containers:
+        - name: web
+          env:
+            - name: API_UPSTREAM
+              value: auth.dron-wars-auth-develop.svc.cluster.local:8080

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: dron-wars
+  labels:
+    app.kubernetes.io/name: dron-wars
+    app.kubernetes.io/part-of: dron-wars
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: dron-wars
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
