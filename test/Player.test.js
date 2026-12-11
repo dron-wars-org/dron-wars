@@ -69,8 +69,13 @@ describe('Player', () => {
 
     beforeEach(() => {
         scene = new MockScene();
-        bullets = [];
-        player = new Player(scene, 100, 100, bullets);
+        bullets = { get: vi.fn() };
+        scene.bullets = bullets;
+        scene.inputManager = {
+            state: { shoot: false },
+            getMovementVector: vi.fn().mockReturnValue({ x: 0, y: 0 })
+        };
+        player = new Player(scene, 100, 100);
     });
 
     describe('Initialization', () => {
@@ -92,115 +97,88 @@ describe('Player', () => {
     });
 
     describe('Movement', () => {
-        it('should move left when left arrow is pressed', () => {
-            player.cursors.left.isDown = true;
-            player.handleMovement();
-            expect(player.body.setVelocityX).toHaveBeenCalledWith(-300);
+        it('should move left from the input vector', () => {
+            scene.inputManager.getMovementVector.mockReturnValue({ x: -1, y: 0 });
+            player.update(1000);
+            expect(player.body.setVelocity).toHaveBeenCalledWith(-300, 0);
         });
 
-        it('should move right when right arrow is pressed', () => {
-            player.cursors.right.isDown = true;
-            player.handleMovement();
-            expect(player.body.setVelocityX).toHaveBeenCalledWith(300);
+        it('should move right from the input vector', () => {
+            scene.inputManager.getMovementVector.mockReturnValue({ x: 1, y: 0 });
+            player.update(1000);
+            expect(player.body.setVelocity).toHaveBeenCalledWith(300, 0);
         });
 
-        it('should move up when up arrow is pressed', () => {
-            player.cursors.up.isDown = true;
-            player.handleMovement();
-            expect(player.body.setVelocityY).toHaveBeenCalledWith(-300);
+        it('should move up from the input vector', () => {
+            scene.inputManager.getMovementVector.mockReturnValue({ x: 0, y: -1 });
+            player.update(1000);
+            expect(player.body.setVelocity).toHaveBeenCalledWith(0, -300);
         });
 
-        it('should move down when down arrow is pressed', () => {
-            player.cursors.down.isDown = true;
-            player.handleMovement();
-            expect(player.body.setVelocityY).toHaveBeenCalledWith(300);
+        it('should move down from the input vector', () => {
+            scene.inputManager.getMovementVector.mockReturnValue({ x: 0, y: 1 });
+            player.update(1000);
+            expect(player.body.setVelocity).toHaveBeenCalledWith(0, 300);
         });
 
-        it('should move left when A key is pressed', () => {
-            player.wasd.left.isDown = true;
-            player.handleMovement();
-            expect(player.body.setVelocityX).toHaveBeenCalledWith(-300);
+        it('should scale a diagonal vector by speed', () => {
+            scene.inputManager.getMovementVector.mockReturnValue({ x: 0.5, y: -0.5 });
+            player.update(1000);
+            expect(player.body.setVelocity).toHaveBeenCalledWith(150, -150);
         });
 
-        it('should move right when D key is pressed', () => {
-            player.wasd.right.isDown = true;
-            player.handleMovement();
-            expect(player.body.setVelocityX).toHaveBeenCalledWith(300);
+        it('should stop when the input vector is zero', () => {
+            player.update(1000);
+            expect(player.body.setVelocity).toHaveBeenCalledWith(0, 0);
         });
 
-        it('should normalize velocity for diagonal movement', () => {
-            player.cursors.right.isDown = true;
-            player.cursors.up.isDown = true;
-            player.handleMovement();
-            expect(player.body.velocity.normalize).toHaveBeenCalled();
-            expect(player.body.velocity.scale).toHaveBeenCalledWith(300);
-        });
-
-        it('should reset velocity when no keys are pressed', () => {
-            player.handleMovement();
-            expect(player.body.setVelocity).toHaveBeenCalledWith(0);
+        it('should stay put when the scene has no input manager', () => {
+            scene.inputManager = null;
+            player.body.setVelocity.mockClear();
+            player.update(1000);
+            expect(player.body.setVelocity).not.toHaveBeenCalled();
         });
     });
 
     describe('Shooting', () => {
-        beforeEach(() => {
-            // Limpiar bullets antes de cada test de shooting
-            bullets.length = 0;
-        });
-
-        it('should create bullet when space is pressed and cooldown expired', () => {
-            player.cursors.space.isDown = true;
+        it('should take a bullet from the pool when shoot is held and cooldown expired', () => {
+            const shot = { setActive: vi.fn(), setVisible: vi.fn(), body: { setVelocityX: vi.fn() } };
+            bullets.get.mockReturnValue(shot);
+            scene.inputManager.state.shoot = true;
             player.lastFired = 0;
-            const currentTime = 1000;
 
-            player.handleShooting(currentTime);
+            player.update(1000);
 
-            expect(bullets.length).toBe(1);
-            expect(player.lastFired).toBe(1000); // currentTime (no más + fireDelay)
+            expect(bullets.get).toHaveBeenCalledWith(150, 110);
+            expect(shot.setActive).toHaveBeenCalledWith(true);
+            expect(shot.setVisible).toHaveBeenCalledWith(true);
+            expect(shot.body.setVelocityX).toHaveBeenCalledWith(500);
+            expect(player.lastFired).toBe(1000);
         });
 
-        it('should not create bullet when cooldown not expired', () => {
-            player.cursors.space.isDown = true;
+        it('should not shoot again before the cooldown', () => {
+            scene.inputManager.state.shoot = true;
             player.lastFired = 1000;
-            const currentTime = 1100; // Less than lastFired + fireDelay
 
-            player.handleShooting(currentTime);
+            player.update(1100);
 
-            expect(bullets.length).toBe(0);
+            expect(bullets.get).not.toHaveBeenCalled();
         });
 
-        it('should create bullet when WASD space is pressed', () => {
-            player.wasd.space.isDown = true;
+        it('should not shoot when shoot is not held', () => {
             player.lastFired = 0;
-            const currentTime = 1000;
-
-            player.handleShooting(currentTime);
-
-            expect(bullets.length).toBe(1);
+            player.update(1000);
+            expect(bullets.get).not.toHaveBeenCalled();
         });
 
-        it('should not create bullet when space is not pressed', () => {
-            player.cursors.space.isDown = false;
-            player.wasd.space.isDown = false;
+        it('should leave the cooldown unchanged when the pool is empty', () => {
+            bullets.get.mockReturnValue(null);
+            scene.inputManager.state.shoot = true;
             player.lastFired = 0;
-            const currentTime = 1000;
 
-            player.handleShooting(currentTime);
+            player.update(1000);
 
-            expect(bullets.length).toBe(0);
-        });
-    });
-
-    describe('Update', () => {
-        it('should call handleMovement and handleShooting', () => {
-            const handleMovementSpy = vi.spyOn(player, 'handleMovement');
-            const handleShootingSpy = vi.spyOn(player, 'handleShooting');
-            const currentTime = 1000;
-
-            player.update(currentTime);
-
-            expect(handleMovementSpy).toHaveBeenCalled();
-            expect(handleShootingSpy).toHaveBeenCalledWith(currentTime);
+            expect(player.lastFired).toBe(0);
         });
     });
 });
